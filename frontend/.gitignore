@@ -33,6 +33,12 @@ tsconfig.tsbuildinfo
 # Vercel
 .vercel
 
+# Cloudflare Workers / OpenNext
+.open-next/
+.wrangler/
+.dev.vars
+cloudflare-env.d.ts
+
 # Tests y cobertura
 /coverage
 .nyc_output/
