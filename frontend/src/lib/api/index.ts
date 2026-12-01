@@ -1,15 +1,21 @@
 // MOVIA — Cliente HTTP base de la API (única capa de acceso al backend)
 
+function getConfiguredPublicUrl(): string | undefined {
+  const value = process.env.NEXT_PUBLIC_API_URL;
+  return value && value.length > 0 ? value : undefined;
+}
+
 function getApiUrl(): string {
   if (typeof window === "undefined") {
     return (
       process.env.INTERNAL_API_URL ??
-      process.env.NEXT_PUBLIC_API_URL ??
+      process.env.API_PROXY_TARGET ??
+      getConfiguredPublicUrl() ??
       "http://localhost:4000"
     );
   }
 
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+  return getConfiguredPublicUrl() ?? "";
 }
 
 export async function apiFetch<T>(
