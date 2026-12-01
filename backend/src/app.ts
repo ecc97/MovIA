@@ -13,6 +13,8 @@ import docsRouter from "./docs/swagger.js";
 
 const app = express();
 
+app.set("trust proxy", 1);
+
 // Documentación (antes de helmet y del limiter: su CSP por defecto rompe Swagger UI
 // y los assets de la UI no deben contar contra el rate limit)
 app.use("/api/docs", docsRouter);

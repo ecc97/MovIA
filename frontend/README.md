@@ -16,6 +16,7 @@ Aplicación web de MOVIA construida con Next.js 16. Consume exclusivamente la AP
 - [Diseño y UX](#diseño-y-ux)
 - [Tests E2E](#tests-e2e)
 - [Docker](#docker)
+- [Cloudflare Workers](#cloudflare-workers)
 - [Troubleshooting](#troubleshooting)
 - [Limitaciones](#limitaciones)
 
@@ -81,6 +82,8 @@ componente → hook (TanStack Query) → service → apiFetch → API REST
 
 `lib/api/index.ts` centraliza `apiFetch` y usa `credentials: "include"` para enviar la cookie de sesión. Solo los services por feature invocan `apiFetch`.
 
+En Cloudflare Workers, `NEXT_PUBLIC_API_URL` se deja vacío y el navegador llama a `/api/*` en el mismo origen. El Route Handler `src/app/api/[...path]/route.ts` reenvía esas peticiones a `API_PROXY_TARGET`, conservando `Cookie` y `Set-Cookie`.
+
 ### Estructura
 
 ```text
@@ -142,11 +145,13 @@ Para desarrollo local, `INTERNAL_API_URL` debe apuntar a `http://localhost:4000`
 | `NEXT_PUBLIC_API_URL` | `http://localhost:4000` | URL que usa el navegador para llamar a la API. |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | `573000000000` | Número de los enlaces de WhatsApp. |
 | `INTERNAL_API_URL` | `http://localhost:4000` | URL usada por el renderizado en servidor. |
+| `API_PROXY_TARGET` | `https://movia-8z2k.onrender.com` | Destino del proxy `/api/*` en Cloudflare Workers. |
+| `BUILD_TARGET` | `docker` | Activa `output: "standalone"` solo en el build Docker. |
 
 `lib/api/index.ts` elige la URL según el entorno:
 
-- En navegador: `NEXT_PUBLIC_API_URL` o `http://localhost:4000`.
-- En servidor: `INTERNAL_API_URL`, luego `NEXT_PUBLIC_API_URL`, luego `http://localhost:4000`.
+- En navegador: `NEXT_PUBLIC_API_URL` si no está vacío; si está vacío, usa rutas relativas `/api/*`.
+- En servidor: `INTERNAL_API_URL`, luego `API_PROXY_TARGET`, luego `NEXT_PUBLIC_API_URL` si no está vacío, luego `http://localhost:4000`.
 
 Las variables `NEXT_PUBLIC_*` se inlinean en el build. Si cambias una de ellas, reconstruye el bundle.
 
@@ -157,7 +162,11 @@ El número de WhatsApp va sin `+`, espacios ni guiones, con prefijo `57`.
 | Script | Uso |
 | --- | --- |
 | `npm run dev` | Next.js con Turbopack. |
-| `npm run build` | Build de producción. |
+| `npm run build` | Build de producción de Next.js. |
+| `npm run build:worker` | Build de Cloudflare Workers con OpenNext. |
+| `npm run preview:worker` | Preview local del Worker con OpenNext. |
+| `npm run deploy:worker` | Build y deploy del Worker con OpenNext. |
+| `npm run cf-typegen` | Genera tipos de bindings de Cloudflare. |
 | `npm run start` | Servidor de producción. |
 | `npm run lint` | ESLint sobre `src/`. |
 | `npm run typecheck` | `tsc --noEmit`. |
@@ -222,13 +231,42 @@ La imagen de `web`:
 - Usa `node:22-bookworm-slim`.
 - Instala dependencias con `npm install --no-audit --no-fund`.
 - Recibe `NEXT_PUBLIC_API_URL` y `NEXT_PUBLIC_WHATSAPP_NUMBER` como build args.
-- Genera el output `standalone` de Next.js.
+- Define `BUILD_TARGET=docker`, por lo que Next.js genera el output `standalone`; el build para Workers no usa ese output.
 - Copia `public`, `.next/standalone` y `.next/static` a la imagen final.
 - Escucha en `0.0.0.0:3000`.
 - Usa `INTERNAL_API_URL=http://api:4000` para SSR dentro de Compose.
 - Tiene healthcheck sobre `/`.
 
 Si cambias `NEXT_PUBLIC_WHATSAPP_NUMBER` o `NEXT_PUBLIC_API_URL`, reconstruye la imagen; no basta con recrear el contenedor.
+
+## Cloudflare Workers
+
+El frontend se despliega en Workers mediante `@opennextjs/cloudflare`, no en Pages. La configuración está en `wrangler.jsonc` y `open-next.config.ts`. El Worker se llama `movia-web`, por lo que su URL es `https://movia-web.<subdominio>.workers.dev`.
+
+Antes de construir para Cloudflare:
+
+```powershell
+$env:NEXT_PUBLIC_API_URL = ""
+$env:NEXT_PUBLIC_WHATSAPP_NUMBER = "573000000000"
+npm run build:worker
+npm run deploy:worker
+```
+
+`NEXT_PUBLIC_API_URL` se inlinea en el build. Vacío hace que el navegador use el proxy same-origin. `API_PROXY_TARGET` e `INTERNAL_API_URL` son variables de runtime y apuntan a Render.
+
+Para probar el Worker localmente sin desplegar:
+
+```powershell
+npm run preview:worker
+```
+
+Cloudflare Workers Builds puede usar:
+
+- Root directory: `frontend`.
+- Build command: `npm ci && npm run build:worker`.
+- Deploy command: `npx wrangler deploy`.
+- Build variables: `NEXT_PUBLIC_API_URL` vacío y `NEXT_PUBLIC_WHATSAPP_NUMBER`.
+- Runtime variables: `API_PROXY_TARGET` e `INTERNAL_API_URL`.
 
 ## Troubleshooting
 

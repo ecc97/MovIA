@@ -1,6 +1,4 @@
 # Entorno (nunca versionar secretos)
-.env
-.env.*
 !.env.example
 !.env.*.example
 
@@ -13,8 +11,6 @@ frontend/.playwright/
 frontend/e2e/.auth/
 
 # IDE / editores
-.vscode/*
-.vscode
 !.vscode/extensions.json
 !.vscode/settings.json
 .idea/
@@ -31,3 +27,5 @@ $RECYCLE.BIN/
 # Docker
 docker-compose.override.yml
 .docker/
+config.bat
+node_modules

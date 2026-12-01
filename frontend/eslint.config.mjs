@@ -8,4 +8,4 @@ const eslintConfig = defineConfig([
   globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'node_modules/**']),
 ])
 
-export default eslintConfig
+export default eslintConfig;

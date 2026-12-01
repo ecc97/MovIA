@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
-  "description": "MOVIA — Concesionario Web MVP (API REST Express + Prisma)",
+  "description": "MOVIA \u2014 Concesionario Web MVP (API REST Express + Prisma)",
   "main": "dist/server.js",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/server.js",
+    "dev": "node init && tsx watch src/server.ts",
+    "build": "node init && tsc -p tsconfig.build.json",
+    "start": "node init && node dist/server.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
@@ -30,7 +30,6 @@
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
-
   "keywords": [],
   "author": "",
   "license": "MIT",

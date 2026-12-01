@@ -8,6 +8,7 @@ MOVIA es un proyecto de demostración de un concesionario web: catálogo públic
 - [Stack](#stack)
 - [Arquitectura](#arquitectura)
 - [Inicio rápido con Docker](#inicio-rápido-con-docker)
+- [Despliegue distribuido](#despliegue-distribuido)
 - [Mapa de documentación](#mapa-de-documentación)
 - [Estructura del repositorio](#estructura-del-repositorio)
 - [Variables de entorno](#variables-de-entorno)
@@ -181,6 +182,40 @@ npm install
 npm run dev
 ```
 
+## Despliegue distribuido
+
+Además del arranque local con Compose, MOVIA tiene un despliegue distribuido gratuito:
+
+```text
+Navegador
+   │
+   ▼
+Cloudflare Workers (Next.js + OpenNext)
+   │  /api/* mismo origen
+   ▼
+Render (Express) ──── Neon PostgreSQL
+```
+
+| Servicio | Proveedor | URL / configuración |
+| --- | --- | --- |
+| Web | Cloudflare Workers | `movia-web.<subdominio>.workers.dev` |
+| API | Render Web Service | `https://movia-8z2k.onrender.com` |
+| Base de datos | Neon PostgreSQL | región AWS US East 2 (Ohio) |
+
+El Route Handler `frontend/src/app/api/[...path]/route.ts` reenvía `/api/*` al backend, de modo que el navegador solo habla con el Worker. La cookie `movia_session` mantiene `Secure`, `HttpOnly` y `SameSite=Lax` sin dominio propio.
+
+Durante el build del Worker, `NEXT_PUBLIC_API_URL` debe quedar vacío y `NEXT_PUBLIC_WHATSAPP_NUMBER` debe estar definido. En runtime, `API_PROXY_TARGET` e `INTERNAL_API_URL` apuntan a Render.
+
+Para construir y desplegar el frontend:
+
+```powershell
+cd frontend
+npm run build:worker
+npm run deploy:worker
+```
+
+El commit y push los gestiona el desarrollador. Render y Cloudflare pueden desplegar además desde GitHub; el despliegue por CLI usa el último commit subido.
+
 Para ejecutar E2E, siembra primero la base aislada:
 
 ```powershell
@@ -212,6 +247,6 @@ Los tests del backend usan una base `movia_test`. Los E2E arrancan API y web en 
 - El clic en WhatsApp no se registra como consulta.
 - La expiración y renovación de sesión quedan fuera del MVP.
 - No se exponen filtros de combustible ni transmisión en el catálogo público.
-- La configuración de CORS y secretos para producción debe revisarse antes de desplegar.
+- Los planos gratuitos de Render y Cloudflare tienen cold starts y límites de CPU; no son infraestructura de producción garantizada.
 
 Para detalles y soluciones específicas, consulta [backend/README.md](backend/README.md) y [frontend/README.md](frontend/README.md).

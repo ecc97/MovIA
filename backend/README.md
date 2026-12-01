@@ -17,6 +17,7 @@ API REST de MOVIA: Express con TypeScript, validación en servidor con Zod y per
 - [Seed](#seed)
 - [Tests](#tests)
 - [Docker](#docker)
+- [Producción en Render](#producción-en-render)
 - [Troubleshooting](#troubleshooting)
 - [Limitaciones y deuda técnica](#limitaciones-y-deuda-técnica)
 
@@ -137,6 +138,7 @@ La API queda en `http://localhost:4000`. El healthcheck está en `/api/health`.
 | `SESSION_MAX_AGE_MS` | `86400000` | Duración de la sesión en milisegundos. |
 | `SESSION_COOKIE_SECURE` | `false` | `true` solo bajo HTTPS. |
 | `CORS_ORIGIN` | `http://localhost:3000` | Orígenes permitidos separados por comas. |
+| `SEED_IF_EMPTY` | `true` | Si la tabla `User` está vacía, ejecuta el seed en el arranque del contenedor. |
 
 Si `CORS_ORIGIN` está vacía, `cors` mantiene `origin: true`. Si está definida, solo se permiten esos orígenes y se habilitan credenciales.
 
@@ -337,7 +339,27 @@ El entrypoint:
 3. Si no hay usuarios, ejecuta `npm run prisma:seed`.
 4. Lanza el comando principal.
 
-En Compose, el servicio `api` usa el host `db` en `DATABASE_URL` y expone el puerto `4000`. El healthcheck consulta `/api/health`.
+En Compose, el servicio `api` usa el host `db` en `DATABASE_URL` y expone el puerto `4000`. El healthcheck consulta `/api/health`. La imagen fija `PORT=10000` y `EXPOSE 10000` para Render; Compose sobrescribe `PORT` con `4000` en local.
+
+## Producción en Render
+
+El servicio `movia-api` usa runtime Docker, root directory `backend`, plan Free, health check `/api/health` y región Ohio para quedar cerca de Neon. El frontend se sirve desde Cloudflare Workers y llama a `/api/*` en el mismo origen mediante un proxy, por lo que `SameSite=Lax` sigue siendo válido.
+
+Variables principales:
+
+```env
+NODE_ENV=production
+PORT=10000
+DATABASE_URL=<conexión-directa-de-Neon>
+SESSION_SECRET=<hex-largo>
+SESSION_COOKIE_NAME=movia_session
+SESSION_MAX_AGE_MS=86400000
+SESSION_COOKIE_SECURE=true
+CORS_ORIGIN=https://movia-web.<subdominio>.workers.dev
+SEED_IF_EMPTY=true
+```
+
+`app.set("trust proxy", 1)` permite que Express interprete correctamente las cabeceras `X-Forwarded-*` detrás de Render y Cloudflare. Tras el primer arranque con seed, cambia `SEED_IF_EMPTY=false`.
 
 ## Troubleshooting
 
